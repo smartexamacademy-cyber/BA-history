@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Exam Academy</title>
+    <style>
+        :root {
+            --bg-dark: #100a1f;
+            --bg-gradient: radial-gradient(circle at top, #2b1055 0%, #100a1f 100%);
+            --accent-gold: #ffcc00;
+            --accent-gold-hover: #e6b800;
+            --text-white: #ffffff;
+            --text-dim: #cfcfcf;
+            --card-glass: rgba(255, 255, 255, 0.07);
+            --correct: #00c853;
+            --wrong: #ff3d00;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Sticky Header --- */
+        header {
+            background: rgba(16, 10, 31, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 10px 15px;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            z-index: 1000;
+            border-bottom: 2px solid var(--accent-gold);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .counter-badge {
+            background: rgba(255,255,255,0.15);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            white-space: nowrap;
+        }
+
+        /* --- Header Next Button (Top Right) --- */
+        .next-btn-header {
+            background: var(--accent-gold);
+            color: #000;
+            font-weight: 800;
+            font-size: 0.9rem;
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 204, 0, 0.6);
+            display: none; /* Initially Hidden */
+            animation: pulseIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-transform: uppercase;
+        }
+        
+        .next-btn-header:hover {
+            transform: scale(1.05);
+            background: var(--accent-gold-hover);
+        }
+
+        /* --- Main Layout --- */
+        main {
+            margin-top: 80px;
+            padding: 15px;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 60px;
+        }
+
+        /* --- Question Area --- */
+        .question-card {
+            background: var(--card-glass);
+            padding: 20px 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 25px;
+            text-align: left; /* Better readability */
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+        
+        .q-text {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* --- Grid for Options --- */
+        .options-grid {
+            display: grid;
+            gap: 15px;
+            grid-template-columns: 1fr; /* Default Mobile */
+        }
+
+        @media (min-width: 768px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr; /* Desktop: 2x2 Grid */
+                gap: 20px;
+            }
+            .q-text { font-size: 1.5rem; text-align: center; }
+            main { margin-top: 100px; }
+            .header-left .counter-badge { font-size: 1.1rem; }
+            .next-btn-header { padding: 10px 25px; font-size: 1rem; }
+        }
+
+        /* --- Buttons --- */
+        .opt-btn {
+            background: linear-gradient(145deg, #1f1430, #2c1b40);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #ddd;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            font-size: 1rem;
+            min-height: 65px;
+        }
+
+        .opt-btn:hover {
+            border-color: var(--accent-gold);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .badge-circle {
+            background: rgba(0,0,0,0.3);
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 15px;
+            color: var(--accent-gold);
+            border: 1px solid var(--accent-gold);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .opt-text { font-weight: 500; }
+
+        /* Statuses */
+        .opt-btn.correct { background: rgba(0, 200, 83, 0.2); border: 2px solid var(--correct); color: white; }
+        .opt-btn.correct .badge-circle { background: var(--correct); color: black; border-color: var(--correct); }
+        
+        .opt-btn.wrong { background: rgba(255, 61, 0, 0.2); border: 2px solid var(--wrong); color: #ccc; }
+        .opt-btn.wrong .badge-circle { background: var(--wrong); color: white; border-color: var(--wrong); }
+        
+        .disabled { pointer-events: none; opacity: 0.9; }
+
+        /* --- Explanation --- */
+        .feedback-section {
+            display: none;
+            margin-top: 25px;
+            animation: slideUp 0.4s ease;
+        }
+
+        .exp-box {
+            background: rgba(43, 16, 85, 0.8);
+            border-left: 5px solid var(--accent-gold);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .exp-label {
+            color: var(--accent-gold);
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        /* --- Results --- */
+        .result-panel {
+            display: none;
+            text-align: center;
+            padding-top: 30px;
+        }
+        .score-circle {
+            width: 140px; height: 140px;
+            margin: 0 auto 20px;
+            border: 6px solid var(--accent-gold);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            box-shadow: 0 0 40px rgba(255, 204, 0, 0.25);
+        }
+        .final-score { font-size: 3.5rem; font-weight: 800; line-height: 1; }
+        .score-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-gold); margin-top: 5px; }
+
+        /* Animations */
+        @keyframes pulseIn { 0% { transform: scale(0); opacity: 0; } 80% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="counter-badge" id="counter-display">Q 1 / 30</div>
+        </div>
+        <!-- यह बटन दाईं ओर रहेगा और पहले छिपा होगा -->
+        <button id="header-next" class="next-btn-header" onclick="goNext()">अगला प्रश्न &#10140;</button>
+    </header>
+
+    <main>
+        <!-- Quiz Content -->
+        <div id="quiz-screen">
+            <div class="question-card">
+                <div class="q-text" id="question-text">Loading...</div>
+            </div>
+
+            <div class="options-grid" id="options-area">
+                <!-- JS से Buttons आएंगे -->
+            </div>
+
+            <div class="feedback-section" id="feedback-area">
+                <div class="exp-box">
+                    <span class="exp-label">💡 विस्तृत व्याख्या (Explanation):</span>
+                    <p style="font-size: 0.95rem; line-height: 1.5; color:#eee;" id="exp-text">...</p>
+                </div>
+                <!-- यहाँ से Next बटन हटा दिया गया है क्योंकि वो Header में है -->
+            </div>
+        </div>
+
+        <!-- Score Content -->
+        <div id="result-screen" class="result-panel">
+            <div class="score-circle">
+                <span class="final-score" id="final-score-val">0</span>
+                <span class="score-label">Correct</span>
+            </div>
+            <h2 id="final-msg" style="margin-bottom:30px; font-weight:400; color:#ddd;">Great Job!</h2>
+            <button class="next-btn-header" style="display:inline-block; position:static;" onclick="restartQuiz()">&#8634; फिर से शुरू करें</button>
+        </div>
+    </main>
+
+    <script>
+        // QUESTION DATASET
+        const quizDB = [
+            { q: "भारतवर्ष का नाम किसके नाम पर पड़ा?", options: ["सुदास", "भरत", "ययाति", "दुष्यंत"], correct: 1 },
+            { q: "‘वर्ष’ शब्द का अर्थ क्या है?", options: ["समय", "जंगल", "क्षेत्र/प्रदेश", "पर्वत"], correct: 2 },
+            { q: "विष्णु पुराण के अनुसार भारत किस क्षेत्र को कहा गया है?", options: ["हिमालय के उत्तर", "समुद्र के उत्तर", "समुद्र के दक्षिण व हिमालय के उत्तर", "विंध्य के दक्षिण"], correct: 2 },
+            { q: "India शब्द की उत्पत्ति किससे हुई?", options: ["भारत", "हिंद", "सिंधु", "आर्य"], correct: 2 },
+            { q: "प्राचीन भारतीय इतिहास के मुख्य स्रोत कितने प्रकार के हैं?", options: ["एक", "दो", "तीन", "चार"], correct: 1 },
+            { q: "सबसे प्राचीन वेद कौन-सा है?", options: ["सामवेद", "यजुर्वेद", "ऋग्वेद", "अथर्ववेद"], correct: 2 },
+            { q: "वेदांगों की संख्या कितनी है?", options: ["4", "5", "6", "7"], correct: 2 },
+            { q: "पुराणों की कुल संख्या कितनी है?", options: ["12", "16", "18", "20"], correct: 2 },
+            { q: "‘अर्थशास्त्र’ के लेखक कौन हैं?", options: ["पतंजलि", "मेगस्थनीज", "कौटिल्य", "कल्हण"], correct: 2 },
+            { q: "कश्मीर का इतिहास किस ग्रंथ में मिलता है?", options: ["हर्षचरित", "राजतरंगिणी", "मुद्राराक्षस", "अर्थशास्त्र"], correct: 1 },
+            { q: "बौद्ध धर्म के प्राचीनतम ग्रंथ क्या कहलाते हैं?", options: ["आगम", "त्रिपिटक", "पुराण", "सूत्र"], correct: 1 },
+            { q: "जैन धर्म के ग्रंथ किस नाम से जाने जाते हैं?", options: ["वेद", "जातक", "आगम", "ब्राह्मण"], correct: 2 },
+            { q: "‘सत्यमेव जयते’ किस उपनिषद में है?", options: ["ईश", "केन", "मुण्डक", "कठ"], correct: 2 },
+            { q: "‘इंडिका’ के लेखक कौन थे?", options: ["फाह्यान", "ह्वेनसांग", "मेगस्थनीज", "अलबरूनी"], correct: 2 },
+            { q: "मेगस्थनीज किसके दरबार में था?", options: ["अशोक", "बिन्दुसार", "चन्द्रगुप्त मौर्य", "समुद्रगुप्त"], correct: 2 },
+            { q: "‘सी-यू-की’ किसने लिखी?", options: ["फाह्यान", "इत्सिंग", "ह्वेनसांग", "अलबरूनी"], correct: 2 },
+            { q: "‘किताब-उल-हिंद’ के लेखक कौन हैं?", options: ["सुलेमान", "अलमसूदी", "अलबरूनी", "फरिश्ता"], correct: 2 },
+            { q: "अभिलेखों के अध्ययन को क्या कहते हैं?", options: ["न्यूमिस्मैटिक्स", "आर्कियोलॉजी", "एपिग्राफी", "एंथ्रोपोलॉजी"], correct: 2 },
+            { q: "अशोक के अधिकांश अभिलेख किस लिपि में हैं?", options: ["खरोष्ठी", "ब्राह्मी", "ग्रीक", "अरामी"], correct: 1 },
+            { q: "भारत के सबसे पुराने सिक्के कहलाते हैं—", options: ["दीनार", "टंका", "आहत सिक्के", "निष्क"], correct: 2 },
+            { q: "हाथीगुम्फा अभिलेख किस शासक से संबंधित है?", options: ["अशोक", "खारवेल", "रुद्रदामन", "समुद्रगुप्त"], correct: 1 },
+            { q: "विक्रम संवत का प्रारंभ कब हुआ?", options: ["78 ई.", "57 ई.पू.", "319 ई.", "606 ई."], correct: 1 },
+            { q: "शक संवत का प्रारंभ किसने किया?", options: ["विक्रमादित्य", "कनिष्क", "अशोक", "चन्द्रगुप्त"], correct: 1 },
+            { q: "राष्ट्रीय पंचांग किस संवत पर आधारित है?", options: ["विक्रम", "गुप्त", "शक", "कलियुग"], correct: 2 },
+            { q: "महाभारत के रचयिता माने जाते हैं—", options: ["वाल्मीकि", "कालिदास", "वेदव्यास", "तुलसीदास"], correct: 2 },
+            { q: "संगम साहित्य किस भाषा में है?", options: ["संस्कृत", "प्राकृत", "पाली", "तमिल"], correct: 3 },
+            { q: "‘पंचम वेद’ किसे कहा जाता है?", options: ["उपनिषद", "पुराण", "महाभारत", "वेदांग"], correct: 1 },
+            { q: "आयुर्वेद किस उपवेद से संबंधित है?", options: ["धनुर्वेद", "गांधर्ववेद", "आयुर्वेद", "स्थापत्यवेद"], correct: 2 },
+            { q: "‘योग दर्शन’ के प्रवर्तक कौन हैं?", options: ["कपिल", "कणाद", "पतंजलि", "गौतम"], correct: 2 },
+            { q: "तंत्र-मंत्र का वर्णन किस वेद में है?", options: ["ऋग्वेद", "सामवेद", "यजुर्वेद", "अथर्ववेद"], correct: 3 }
+        ];
+
+        let qIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        const LETTERS = ['A', 'B', 'C', 'D'];
+
+        const elCounter = document.getElementById('counter-display');
+        const elQText = document.getElementById('question-text');
+        const elOptions = document.getElementById('options-area');
+        const elFeedback = document.getElementById('feedback-area');
+        const elExpText = document.getElementById('exp-text');
+        const btnNextHeader = document.getElementById('header-next');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const elScoreVal = document.getElementById('final-score-val');
+        const elFinalMsg = document.getElementById('final-msg');
+
+        function initApp() {
+            qIndex = 0;
+            score = 0;
+            quizScreen.style.display = 'block';
+            resultScreen.style.display = 'none';
+            loadQ();
+        }
+
+        function loadQ() {
+            hasAnswered = false;
+            // Hide Feedback & Next Button initially
+            elFeedback.style.display = 'none';
+            btnNextHeader.style.display = 'none';
+            
+            // Populate Content
+            const data = quizDB[qIndex];
+            elCounter.innerText = `प्रश्न ${qIndex + 1} / ${quizDB.length}`;
+            elQText.innerText = data.q;
+            
+            // Generate Buttons
+            elOptions.innerHTML = '';
+            elOptions.className = 'options-grid'; // Remove disable class if exists
+            
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'opt-btn';
+                btn.innerHTML = `
+                    <div class="badge-circle">${LETTERS[idx]}</div>
+                    <div class="opt-text">${opt}</div>
+                `;
+                btn.onclick = () => attempt(idx, btn, data.correct);
+                elOptions.appendChild(btn);
+            });
+
+            // Mobile: scroll top slightly to ensure Q is visible
+            if(window.scrollY > 50) window.scrollTo(0,0);
+        }
+
+        function attempt(chosenIdx, btnElem, correctIdx) {
+            if(hasAnswered) return;
+            hasAnswered = true;
+
+            // Lock all options
+            elOptions.classList.add('disabled');
+            
+            const allBtns = elOptions.children;
+
+            // Logic
+            if(chosenIdx === correctIdx) {
+                btnElem.classList.add('correct');
+                score++;
+            } else {
+                btnElem.classList.add('wrong');
+                // Auto show correct
+                allBtns[correctIdx].classList.add('correct');
+            }
+
+            // Show Header Next Button immediately (Top Right)
+            btnNextHeader.style.display = 'block';
+
+            // Show Explanation Area
+            elExpText.innerHTML = `
+                सही उत्तर: <strong>${LETTERS[correctIdx]} - ${quizDB[qIndex].options[correctIdx]}</strong>
+                <br><em>(आगे बढ़ने के लिए ऊपर 'अगला' बटन दबाएं)</em>
+            `;
+            elFeedback.style.display = 'block';
+
+            // Optional: Vibrate on mobile
+            if(navigator.vibrate) navigator.vibrate(chosenIdx === correctIdx ? 50 : 200);
+        }
+
+        function goNext() {
+            if(qIndex < quizDB.length - 1) {
+                qIndex++;
+                loadQ();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            quizScreen.style.display = 'none';
+            btnNextHeader.style.display = 'none';
+            resultScreen.style.display = 'block';
+            elScoreVal.innerText = score;
+
+            const percent = (score / quizDB.length) * 100;
+            if(percent >= 80) elFinalMsg.innerText = "अद्भुत! आप जीनियस हैं!";
+            else if(percent >= 50) elFinalMsg.innerText = "बहुत अच्छा प्रयास!";
+            else elFinalMsg.innerText = "कोई बात नहीं, अभ्यास जारी रखें!";
+        }
+
+        function restartQuiz() {
+            initApp();
+        }
+
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
